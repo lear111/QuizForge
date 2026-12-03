@@ -32,6 +32,30 @@ QuizForge 是一个面向学习者、备考用户和题库创作者的在线学�
 
 研发协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
+### Docker 本地验证
+
+使用运行 Linux 容器的 Docker Engine 28.0 或更新版本，以及支持 `docker compose` 命令的 Docker Compose v2 或兼容的更新版本。Docker Engine 28.0 起修复了同一局域网可访问绑定到本机地址的已知问题。先用 `docker version` 和 `docker compose version` 确认 daemon 与 Compose 可用。首次构建需要访问 Docker Hub、Ubuntu 软件源、Maven Central 和 npm 包仓库。
+
+在仓库根目录执行以下命令。首次验收使用 `--no-cache`，确保实际执行后端测试和全部前端检查。
+
+```sh
+docker compose config
+docker compose build --no-cache
+docker compose up -d
+docker compose ps
+docker compose logs backend frontend
+curl -i http://127.0.0.1:8080/
+curl -i http://127.0.0.1:8081/
+```
+
+Windows PowerShell 中可使用 `curl.exe`。后端根路径当前预期返回 HTTP 404，用于确认服务已监听。前端预期返回 HTTP 200，在浏览器打开 `http://127.0.0.1:8081/` 可看到 QuizForge 初始化页面。直接访问 `/spa-check` 可检查 SPA 回退。
+
+两个端口默认只绑定 `127.0.0.1`。若提示端口已占用，从 `.env.example` 复制一份 `.env`（已有时直接编辑），将冲突端口改为未占用的端口，例如后端 `18080` 或前端 `18081`，再执行 `docker compose config` 和 `docker compose up -d`。检查时使用修改后的端口。
+
+使用 `docker compose down` 停止并清理当前 Compose 项目的容器和网络。需要同时移除该项目构建的镜像时，使用 `docker compose down --rmi local`。
+
+Dockerfile 中的 digest 指向多架构镜像索引，由 Docker 选择对应的 Linux 镜像。四个镜像索引均包含 `linux/amd64` 和 `linux/arm64`，本地运行验收使用 `linux/amd64`。前端运行镜像采用 NGINX 官方维护的 unprivileged 稳定版，在高位端口以非 root 身份提供 `dist/` 静态文件和 SPA 回退。
+
 ### 后端
 
 在当前终端将 `JAVA_HOME` 指向 Eclipse Temurin 21 LTS JDK 目录，并将该 JDK 的 `bin` 目录放在 `PATH` 前面。首次构建需要访问 Maven Central，Wrapper 会下载并校验锁定的 Maven 3.9.16。
