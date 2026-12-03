@@ -48,6 +48,8 @@ cd backend
 
 Linux 或 macOS
 
+首次运行 `./mvnw`（包括 `./mvnw -v`）前，确认 `PATH` 中有 `unzip`，以及 `sha256sum` 或 `shasum` 中的任意一个。Wrapper 下载锁定的 Maven ZIP 后，先校验其 SHA-256，再用 `unzip` 解包。
+
 ```sh
 cd backend
 ./mvnw -v
