@@ -7,7 +7,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 import java.sql.Connection;
 import java.util.stream.Stream;
 
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import io.github.lear111.architecturefixtures.boundaries.outside.OutsideProjectType;
 import io.github.lear111.architecturefixtures.layers.FixtureAssembly;
 import io.github.lear111.architecturefixtures.layers.UnapprovedRootType;
 import io.github.lear111.architecturefixtures.layers.other.api.ExternalApi;
@@ -18,6 +20,7 @@ import io.github.lear111.architecturefixtures.layers.sample.domain.DomainTypes;
 import io.github.lear111.architecturefixtures.layers.sample.infrastructure.InfrastructureTypes;
 import io.github.lear111.architecturefixtures.layers.sample.services.UnclassifiedType;
 import io.github.lear111.architecturefixtures.layers.sample.web.WebTypes;
+import io.github.lear111.quizforge.QuizForgeApplication;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,16 +41,41 @@ class ArchitectureRuleFixtureTests {
     }
 
     @Test
+    void rejectsCompiledProjectTypeOutsideApplicationRoot() {
+        var root = QuizForgeApplication.class.getPackageName();
+        var classes = new ClassFileImporter().importClasses(QuizForgeApplication.class, OutsideProjectType.class);
+        var modules = ApplicationModules.of(root);
+
+        assertThatThrownBy(() -> ArchitectureRules.verifyProjectArchitecture(
+                root, classes, modules, QuizForgeApplication.class))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("compiled project types must reside under the application root")
+                .hasMessageContaining(OutsideProjectType.class.getName());
+    }
+
+    @Test
+    void rejectsPackagePrivateBusinessTypeAtModuleRoot() {
+        var root = "io.github.lear111.architecturefixtures.boundaries.moduleroot";
+        var classes = new ClassFileImporter().importPackages(root);
+        var businessType = root + ".catalog.RootBusinessType";
+        var modules = fixtureModules(root);
+
+        assertThat(classes.get(businessType).getModifiers()).doesNotContain(JavaModifier.PUBLIC);
+        assertThat(modules.stream()).hasSize(1);
+        assertThatThrownBy(() -> ArchitectureRules.verifyProjectArchitecture(root, classes, modules))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("module roots contain only package-info")
+                .hasMessageContaining(businessType);
+    }
+
+    @Test
     void allowsExplicitDependencyOnNamedApi() {
         var root = MODULE_FIXTURES + "valid";
         var classes = new ClassFileImporter().importPackages(root);
         var modules = fixtureModules(root);
 
         assertThat(modules.stream()).hasSize(2);
-        ArchitectureRules.verifyModuleDeclarations(root, classes, modules);
-        modules.verify();
-        ArchitectureRules.noPublicTypesAtModuleRoots(root).check(classes);
-        ArchitectureRules.layerDependencies(root).check(classes);
+        ArchitectureRules.verifyProjectArchitecture(root, classes, modules);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -106,7 +134,7 @@ class ArchitectureRuleFixtureTests {
         ArchitectureRules.verifyApplicationRoot(LAYER_FIXTURES, classes, FixtureAssembly.class);
         ArchitectureRules.layerDependencies(LAYER_FIXTURES).check(classes);
         ArchitectureRules.domainIsFrameworkFree(LAYER_FIXTURES).check(classes);
-        ArchitectureRules.noPublicTypesAtModuleRoots(LAYER_FIXTURES).check(classes);
+        ArchitectureRules.moduleRootsContainOnlyPackageInfo(LAYER_FIXTURES).check(classes);
     }
 
     @Test
@@ -123,9 +151,9 @@ class ArchitectureRuleFixtureTests {
     void rejectsPublicModuleRootType() {
         var classes = new ClassFileImporter().importClasses(PublicRootType.class);
 
-        assertThatThrownBy(() -> ArchitectureRules.noPublicTypesAtModuleRoots(LAYER_FIXTURES).check(classes))
+        assertThatThrownBy(() -> ArchitectureRules.moduleRootsContainOnlyPackageInfo(LAYER_FIXTURES).check(classes))
                 .isInstanceOf(AssertionError.class)
-                .hasMessageContaining("module roots do not declare public types")
+                .hasMessageContaining("module roots contain only package-info")
                 .hasMessageContaining("PublicRootType");
     }
 

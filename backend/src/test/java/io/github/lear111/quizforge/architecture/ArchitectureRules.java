@@ -31,6 +31,19 @@ final class ArchitectureRules {
     private ArchitectureRules() {
     }
 
+    static void verifyProjectArchitecture(String root, JavaClasses classes, ApplicationModules modules,
+            Class<?>... assemblyTypes) {
+        classes().should().resideInAPackage(root + "..")
+                .as("compiled project types must reside under the application root " + root)
+                .check(classes);
+        verifyApplicationRoot(root, classes, assemblyTypes);
+        moduleRootsContainOnlyPackageInfo(root).check(classes);
+        verifyModuleDeclarations(root, classes, modules);
+        modules.verify();
+        layerDependencies(root).check(classes);
+        domainIsFrameworkFree(root).check(classes);
+    }
+
     static void verifyApplicationRoot(String root, JavaClasses classes, Class<?>... assemblyTypes) {
         var allowed = Arrays.stream(assemblyTypes).map(Class::getName).toList();
 
@@ -104,11 +117,11 @@ final class ArchitectureRules {
         });
     }
 
-    static ArchRule noPublicTypesAtModuleRoots(String root) {
-        return noClasses().that(DescribedPredicate.describe("are at a module root", type ->
+    static ArchRule moduleRootsContainOnlyPackageInfo(String root) {
+        return classes().that(DescribedPredicate.describe("are at a module root", type ->
                         isBelow(type.getPackageName(), root) && layerOf(type, root).isEmpty()))
-                .should().bePublic()
-                .as("module roots do not declare public types")
+                .should().haveSimpleName("package-info")
+                .as("module roots contain only package-info")
                 .allowEmptyShould(true);
     }
 

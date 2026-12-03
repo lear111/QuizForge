@@ -25,12 +25,7 @@ class BackendArchitectureTests {
             return "file".equals(uri.getScheme()) && Path.of(uri).startsWith(output);
         });
 
-        ArchitectureRules.verifyApplicationRoot(root, classes, QuizForgeApplication.class);
-        ArchitectureRules.verifyModuleDeclarations(root, classes, modules);
+        ArchitectureRules.verifyProjectArchitecture(root, classes, modules, QuizForgeApplication.class);
         reporter.publishEntry("production business modules", Long.toString(modules.stream().count()));
-        modules.verify();
-        ArchitectureRules.noPublicTypesAtModuleRoots(root).check(classes);
-        ArchitectureRules.layerDependencies(root).check(classes);
-        ArchitectureRules.domainIsFrameworkFree(root).check(classes);
     }
 }
