@@ -1,6 +1,6 @@
 # ADR-008-01：确定前后端基础技术栈
 
-- 状态：Proposed（待维护者批准）
+- 状态：Accepted（2026-12-03，维护者批准；工程尚待实施）
 - 日期：2026-12-03
 - 关联任务：[Issue #8](https://github.com/lear111/QuizForge/issues/8)
 - 关联决策：[ADR-006-01：采用模块化单体与轻量级 DDD](ADR-006-01-modular-monolith.md)
