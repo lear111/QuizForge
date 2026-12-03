@@ -24,10 +24,42 @@ QuizForge 是一个面向学习者、备考用户和题库创作者的在线学�
 
 ## 项目状态
 
-当前处于项目初始化阶段（Sprint 0），尚未开始业务功能开发。
+当前处于项目初始化阶段（Sprint 0）。[backend/](backend/) 已具备可独立构建、测试和启动的 Spring Boot 基线。前端工程和业务功能将在后续任务中建设。
 
 本项目将从零建立研发基线，逐步完成产品需求、技术设计、工程基础设施及业务功能建设，支持多人协作、持续集成与迭代交付。
 
 ## 参与开发
 
-研发协作规范、开发环境说明及项目文档将在初始化阶段逐步建立。
+研发协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+### 后端
+
+在当前终端将 `JAVA_HOME` 指向 Eclipse Temurin 21 LTS JDK 目录，并将该 JDK 的 `bin` 目录放在 `PATH` 前面。首次构建需要访问 Maven Central，Wrapper 会下载并校验锁定的 Maven 3.9.16。
+
+在仓库根目录进入 `backend/`，检查版本并构建。`clean verify` 会运行测试并生成可执行 JAR。
+
+Windows PowerShell
+
+```powershell
+cd backend
+.\mvnw.cmd -v
+.\mvnw.cmd clean verify
+```
+
+Linux 或 macOS
+
+```sh
+cd backend
+./mvnw -v
+./mvnw clean verify
+```
+
+开发时在 `backend/` 执行 `spring-boot:run`，Windows 使用 `.\mvnw.cmd spring-boot:run`，Linux 或 macOS 使用 `./mvnw spring-boot:run`。
+
+构建后，在 `backend/` 启动可执行 JAR。
+
+```sh
+java -jar target/quizforge-backend-0.1.0.jar
+```
+
+默认 HTTP 端口为 8080。当前尚无业务路由，访问 `http://localhost:8080/` 会返回 HTTP 404。按 `Ctrl+C` 停止应用。
