@@ -24,7 +24,7 @@ QuizForge 是一个面向学习者、备考用户和题库创作者的在线学�
 
 ## 项目状态
 
-当前处于项目初始化阶段（Sprint 0）。[backend/](backend/) 已具备可独立构建、测试和启动的 Spring Boot 基线。前端工程和业务功能将在后续任务中建设。
+当前处于项目初始化阶段（Sprint 0）。[backend/](backend/) 已具备可独立构建、测试和启动的 Spring Boot 基线。[frontend/](frontend/) 已具备可独立开发、测试、构建和预览的 Vue SPA 基线。业务功能将在后续任务中建设。
 
 本项目将从零建立研发基线，逐步完成产品需求、技术设计、工程基础设施及业务功能建设，支持多人协作、持续集成与迭代交付。
 
@@ -65,3 +65,30 @@ java -jar target/quizforge-backend-0.1.0.jar
 ```
 
 默认 HTTP 端口为 8080。当前尚无业务路由，访问 `http://localhost:8080/` 会返回 HTTP 404。按 `Ctrl+C` 停止应用。
+
+### 前端
+
+使用 `frontend/.node-version` 指定的 Node.js 24 LTS（24.23.0）与 `frontend/package.json` 锁定的 pnpm 11.29.0，并确保当前终端可以调用它们。首次安装需要访问 npm 包仓库。
+
+从仓库根目录进入 `frontend/`，检查版本并使用锁文件安装依赖。
+
+```sh
+cd frontend
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+```
+
+在 `frontend/` 执行 `pnpm run dev`，打开终端显示的本地地址。按 `Ctrl+C` 停止开发服务器。
+
+在 `frontend/` 检查类型、代码和格式，运行测试并生成 `dist/`。
+
+```sh
+pnpm run typecheck
+pnpm run lint
+pnpm run format:check
+pnpm run test
+pnpm run build
+```
+
+构建后在 `frontend/` 执行 `pnpm run preview`，打开终端显示的本地地址预览 `dist/`。按 `Ctrl+C` 停止预览服务器。
