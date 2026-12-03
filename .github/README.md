@@ -1,6 +1,6 @@
 # QuizForge 持续集成
 
-[`CI`](workflows/ci.yml) 在目标为 `main` 的 PR、推送到 `main` 及手动运行时执行。GitHub 托管的 `ubuntu-24.04` 并行运行 `Backend`、`Frontend`、`Docker` 三项检查，包括只改文档的 PR。工作流进入默认分支后，可从 Actions 的 **CI → Run workflow** 选择分支复验。
+[`CI`](workflows/ci.yml) 在目标为 `main` 的 PR、推送到 `main` 及手动运行时执行。GitHub 托管的 `ubuntu-24.04` 并行运行 `Backend`、`Frontend`、`Docker` 三项检查，包括只改文档的 PR。从 Actions 的 **CI → Run workflow** 选择分支可手动复验。
 
 | 检查 | 验证内容 |
 | --- | --- |
@@ -57,15 +57,17 @@ pnpm run build
 
 T06.7 验收时分别记录提交、操作系统和架构、工具链版本、执行结果和缺失项。常规 CI 的 Linux 任务覆盖 Linux 原生构建与容器 smoke test。Windows、macOS 原生验收需在对应系统单独执行。
 
-## main 保护提案
+<a id="main-保护提案"></a>
 
-待 #18 合并并完成最新 `main` 的集成复验后，维护者可单独批准以下精确匹配 `main` 的分支保护配置。
+## main 保护现状
 
-- 启用 **Require a pull request before merging**。单人阶段不启用必需独立批准人数。适用的人工验收由维护者实际执行或核对授权验收人的结果，并在 PR 中确认。
-- 启用 **Require status checks to pass before merging** 和 **Require branches to be up to date before merging**。选定实测成功的 `Backend`、`Frontend`、`Docker`，将来源限定为 GitHub Actions。
-- 启用 **Do not allow bypassing the above settings**，覆盖维护者。保留禁止强制推送和删除分支的设置。常规恢复通过修复或回退 PR 完成。
+`main` 已启用精确匹配的分支保护。配置和阻断效果见 [Issue #20 的保护验收报告](https://github.com/lear111/QuizForge/issues/20#issuecomment-7386045026)。
+
+- **Require a pull request before merging** 已启用，单人阶段必需独立批准人数为 `0`。适用的人工验收由维护者实际执行或核对授权验收人的结果，并在 PR 中确认。
+- **Require status checks to pass before merging** 和 **Require branches to be up to date before merging** 均已启用。必需检查为 `Backend`、`Frontend`、`Docker`，来源限定为 GitHub Actions（App ID `15368`）。
+- 管理员受同一保护规则约束，强制推送与删除分支均已禁用。常规恢复通过修复或回退 PR 完成。
 - 如果配置错误导致正常恢复路径受阻，由维护者记录影响并单独批准最小且临时的规则调整。恢复后复查实际配置和合并阻断效果，并保留记录。
 
-启用后，用独立的临时 PR 验证失败检查会阻止合并，再在该 PR 修复并确认通过后的检查状态。临时 PR 保持不合并。保留配置、候选 SHA、运行链接和 GitHub 合并状态作为验收证据。
+[临时 PR #22](https://github.com/lear111/QuizForge/pull/22) 已记录失败候选的 `BLOCKED` 状态和修复候选的 `CLEAN` 状态，随后关闭。日常验收在当前 PR 核对必需检查、候选 SHA 和最新 `main`，并单独记录代码评审、适用的人工功能验收及维护者合并授权。
 
 参考 [GitHub 分支保护设置](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)。
