@@ -26,11 +26,11 @@ QuizForge 是一个面向学习者、备考用户和题库创作者的在线学�
 
 当前处于项目初始化阶段（Sprint 0）。[backend/](backend/) 已具备可独立构建、测试和启动的 Spring Boot 基线。[frontend/](frontend/) 已具备可独立开发、测试、构建和预览的 Vue SPA 基线。业务功能将在后续任务中建设。
 
-本项目将从零建立研发基线，逐步完成产品需求、技术设计、工程基础设施及业务功能建设，支持多人协作、持续集成与迭代交付。
+Docker 本地开发配置、架构测试和 GitHub Actions 已纳入工程基线。整体验收进度及各平台验证结果见 [Issue #23](https://github.com/lear111/QuizForge/issues/23)。
 
 ## 参与开发
 
-研发协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+研发协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，真实使用与人工验收见[功能验收规范](docs/testing/README.md)，自动化检查和 `main` 保护见 [CI 说明](.github/README.md)。
 
 ### Docker 本地验证
 
