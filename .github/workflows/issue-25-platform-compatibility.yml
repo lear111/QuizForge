@@ -44,12 +44,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify candidate and native runner
         id: native
         run: |
           set -x
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
           test "$(git diff --name-only "$SOURCE_SHA" HEAD)" = .github/workflows/issue-25-platform-compatibility.yml
           sw_vers
           uname -a
@@ -236,12 +237,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Verify candidate and native Docker architecture
         id: native
         run: |
           set -x
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
           test "$(git diff --name-only "$SOURCE_SHA" HEAD)" = .github/workflows/issue-25-platform-compatibility.yml
           cat /etc/os-release
           uname -a
