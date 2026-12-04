@@ -4,9 +4,9 @@
 
 | 检查 | 验证内容 |
 | --- | --- |
-| `Backend` | Temurin Java 21，使用仓库 Maven Wrapper 执行 `clean verify`，包括架构约束测试 |
+| `Backend` | Temurin Java 21，执行 `clean verify -Pmysql-integration`，包括架构约束和 Testcontainers MySQL 集成测试 |
 | `Frontend` | 使用 `.node-version` 和 `packageManager` 指定的版本，冻结安装、类型检查、lint、格式检查、组件测试和生产构建 |
-| `Docker` | 检查 Compose 配置并无缓存构建两个镜像。在独立 Compose 项目中核对 HTTP、静态文件、SPA 回退、运行身份及端口绑定，随后清理项目 |
+| `Docker` | 无缓存构建两个应用镜像并启动隔离 MySQL，核对 HTTP、静态文件、SPA 回退、运行身份和端口，再用 Chromium 验证认证流程 |
 
 后端根路径的预期 404 用于确认服务在监听。按[功能验收规范](../docs/testing/README.md)分别记录浏览器实际使用、适用的人工功能验收、代码评审和维护者合并授权。基础设施 PR 记录其适用验证以及业务功能验收不适用的原因。
 

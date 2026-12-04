@@ -1,9 +1,38 @@
 services:
+  mysql:
+    image: mysql:8.4.11@sha256:0f51e63e537a1f176423fa03ef559aabe6fa4372a53160a44bc7e75da7d15364
+    environment:
+      MYSQL_DATABASE: quizforge
+      MYSQL_USER: quizforge
+      MYSQL_PASSWORD: ${QUIZFORGE_DB_PASSWORD:?Set QUIZFORGE_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${QUIZFORGE_DB_ROOT_PASSWORD:?Set QUIZFORGE_DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$${MYSQL_PASSWORD} mysql --protocol=TCP -h 127.0.0.1 --user=$${MYSQL_USER} --database=$${MYSQL_DATABASE} --batch --execute='SELECT 1'"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
   backend:
     build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      QUIZFORGE_DB_URL: jdbc:mysql://mysql:3306/quizforge
+      QUIZFORGE_DB_USER: quizforge
+      QUIZFORGE_DB_PASSWORD: ${QUIZFORGE_DB_PASSWORD:?Set QUIZFORGE_DB_PASSWORD}
+      QUIZFORGE_SESSION_COOKIE_SECURE: "false"
+      QUIZFORGE_AUTH_TRUSTED_PROXY: frontend
     ports:
       - "127.0.0.1:${QUIZFORGE_BACKEND_PORT:-8080}:8080"
   frontend:
     build: ./frontend
+    depends_on:
+      - backend
     ports:
       - "127.0.0.1:${QUIZFORGE_FRONTEND_PORT:-8081}:8080"
+
+volumes:
+  mysql-data:

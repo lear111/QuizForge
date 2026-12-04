@@ -1,0 +1,679 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "QuizForge 基础用户账号与身份认证",
+    "version": "0.1.0",
+    "description": "F-027 实施契约。所有操作使用同源 HTTPS，或使用受控的本地回环 HTTP。鉴权失败使用会话认证挑战；登录入口为 POST /auth/login。认证及 CSRF 凭据禁止进入日志。"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "summary": "使用用户名与密码注册",
+        "operationId": "register",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建账号，用户仍处于访客状态。",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "409": {
+            "$ref": "#/components/responses/RegisterConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "登录当前浏览器",
+        "operationId": "login",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "建立认证会话并更换会话标识，后续写请求先重新查询会话以获得新 CSRF 凭据。",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SessionCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Validation"
+          },
+          "401": {
+            "$ref": "#/components/responses/BadCredentials"
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "409": {
+            "$ref": "#/components/responses/LoginConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/auth/session": {
+      "get": {
+        "summary": "查询当前认证身份和获取 CSRF 凭据",
+        "operationId": "readSession",
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "当前会话有效。",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-CSRF-Token": {
+                "$ref": "#/components/headers/CsrfToken"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "会话无效；同时可取得访客 CSRF 凭据。",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "WWW-Authenticate": {
+                "$ref": "#/components/headers/AuthChallenge"
+              },
+              "X-CSRF-Token": {
+                "$ref": "#/components/headers/CsrfToken"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SessionCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "SESSION_EXPIRED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "注销当前会话",
+        "operationId": "logout",
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfHeader": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "当前认证会话已失效，或有效 CSRF 凭据对应的会话已是访客状态。",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SessionCookie"
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/CsrfInvalid"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "QF_SESSION",
+        "description": "认证会话或用于签发 CSRF 凭据的访客会话。"
+      },
+      "csrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "最近一次 GET /auth/session 返回的 CSRF 凭据，需与当前会话匹配。"
+      }
+    },
+    "headers": {
+      "NoStore": {
+        "description": "禁止缓存身份和令牌响应。",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "const": "no-store"
+        }
+      },
+      "SessionCookie": {
+        "description": "登录或访客初始化时签发，退出时清除。HttpOnly、SameSite=Lax、Path=/api/v1，HTTPS 下设置 Secure。域限制为当前主机。",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CsrfToken": {
+        "description": "同源页面以内存保存此凭据，写请求通过同名头返回。",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "AuthChallenge": {
+        "description": "指示使用本契约会话认证。",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "const": "Session realm=\"QuizForge\""
+        }
+      },
+      "RetryAfter": {
+        "description": "等待的秒数。",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "schemas": {
+      "UsernameInput": {
+        "type": "string",
+        "description": "去除首尾空白后按 3–32 个 ASCII 字符校验。规范化前置于长度和格式校验。"
+      },
+      "Username": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_]{3,32}$"
+      },
+      "Password": {
+        "type": "string",
+        "writeOnly": true,
+        "minLength": 15,
+        "maxLength": 128,
+        "description": "按 Unicode 码点计数，允许普通空格，保留输入。"
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password",
+          "confirmPassword"
+        ],
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/UsernameInput"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Password"
+          },
+          "confirmPassword": {
+            "$ref": "#/components/schemas/Password"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/UsernameInput"
+          },
+          "password": {
+            "$ref": "#/components/schemas/Password"
+          }
+        }
+      },
+      "AccountView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username"
+        ],
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          }
+        }
+      },
+      "SessionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "expiresAt",
+          "serverTime"
+        ],
+        "properties": {
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "服务端计算的固定到期时刻。"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "生成响应时的服务端 UTC 时间。"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "serverTime"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "稳定错误码，页面据此选择提示。"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "username": {
+                "enum": [
+                  "REQUIRED",
+                  "FORMAT",
+                  "LENGTH"
+                ]
+              },
+              "password": {
+                "enum": [
+                  "REQUIRED",
+                  "LENGTH",
+                  "INVALID_CHARACTER"
+                ]
+              },
+              "confirmPassword": {
+                "enum": [
+                  "REQUIRED",
+                  "MISMATCH"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Validation": {
+        "description": "字段、JSON 或密码策略校验失败。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "VALIDATION_FAILED"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "RegisterConflict": {
+        "description": "用户名已被使用，或当前浏览器已有登录状态。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "USERNAME_TAKEN",
+                        "ALREADY_AUTHENTICATED"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "LoginConflict": {
+        "description": "当前浏览器已有登录状态。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "ALREADY_AUTHENTICATED"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "BadCredentials": {
+        "description": "用户名不存在或密码错误。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "WWW-Authenticate": {
+            "$ref": "#/components/headers/AuthChallenge"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "BAD_CREDENTIALS"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "CsrfInvalid": {
+        "description": "缺少有效的 CSRF 凭据。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "CSRF_INVALID"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "达到限流阈值。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "RATE_LIMITED"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "BodyTooLarge": {
+        "description": "JSON 请求体超过 8 KiB。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "REQUEST_TOO_LARGE"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "只接受 application/json。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "UNSUPPORTED_MEDIA_TYPE"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "服务暂不可用，允许重试。",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "properties": {
+                    "code": {
+                      "const": "SERVICE_UNAVAILABLE"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
