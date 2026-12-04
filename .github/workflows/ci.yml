@@ -40,7 +40,7 @@ jobs:
           java -version
           command -v curl unzip sha256sum
           ./mvnw --version
-          ./mvnw --batch-mode clean verify
+          ./mvnw --batch-mode clean verify -Pmysql-integration
 
   frontend:
     name: Frontend
@@ -81,11 +81,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.node-version
+          package-manager-cache: false
+      - name: Prepare isolated database credentials
+        run: |
+          database_password="$(openssl rand -hex 24)"
+          database_root_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$database_password"
+          echo "::add-mask::$database_root_password"
+          echo "QUIZFORGE_DB_PASSWORD=$database_password" >> "$GITHUB_ENV"
+          echo "QUIZFORGE_DB_ROOT_PASSWORD=$database_root_password" >> "$GITHUB_ENV"
       - name: Build both images without cache
         run: |
           docker version
           docker compose version
-          docker compose config
+          docker compose config --quiet
           docker compose --progress plain build --no-cache
       - name: Run Compose smoke checks
         run: |
@@ -142,6 +154,15 @@ jobs:
           docker compose ps
           verify_container backend 127.0.0.1:8080
           verify_container frontend 127.0.0.1:8081
+      - name: Verify authentication in Chromium
+        working-directory: frontend
+        env:
+          QUIZFORGE_E2E_URL: http://127.0.0.1:8081
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager')"
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium --only-shell
+          pnpm run e2e
       - name: Collect failure diagnostics
         if: ${{ failure() }}
         run: |
@@ -149,4 +170,4 @@ jobs:
           docker compose logs --no-color --tail=100
       - name: Clean up Compose project
         if: ${{ always() }}
-        run: docker compose down --rmi local
+        run: docker compose down --rmi local --volumes

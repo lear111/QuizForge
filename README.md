@@ -34,14 +34,16 @@ Docker 本地开发配置、架构测试和 GitHub Actions 已纳入工程基线
 
 研发协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，真实使用与人工验收见[功能验收规范](docs/testing/README.md)，自动化检查和 `main` 保护见 [CI 说明](.github/README.md)。
 
+账号与身份认证的需求、接口与验收步骤见 [F-027](docs/requirements/F-027.md)、[OpenAPI 契约](docs/api/auth.openapi.json)和[验收用例](docs/testing/acceptance/F-027.md)。
+
 ### Docker 本地验证
 
 使用运行 Linux 容器的 Docker Engine 28.0 或更新版本，以及支持 `docker compose` 命令的 Docker Compose v2 或兼容的更新版本。Docker Engine 28.0 起修复了同一局域网可访问绑定到本机地址的已知问题。先用 `docker version` 和 `docker compose version` 确认 daemon 与 Compose 可用。首次构建需要访问 Docker Hub、Ubuntu 软件源、Maven Central 和 npm 包仓库。
 
-在仓库根目录执行以下命令。首次验收使用 `--no-cache`，确保实际执行后端测试和全部前端检查。
+在仓库根目录将 `.env.example` 复制为本地 `.env`，填入两个独立生成的数据库密码。MySQL 端口仅在 Compose 网络内可达。首次验收使用 `--no-cache` 检查两个应用镜像，并另外运行下文的真实 MySQL 集成测试。
 
 ```sh
-docker compose config
+docker compose config --quiet
 docker compose build --no-cache
 docker compose up -d
 docker compose ps
@@ -50,11 +52,11 @@ curl -i http://127.0.0.1:8080/
 curl -i http://127.0.0.1:8081/
 ```
 
-Windows PowerShell 中可使用 `curl.exe`。后端根路径当前预期返回 HTTP 404，用于确认服务已监听。前端预期返回 HTTP 200，在浏览器打开 `http://127.0.0.1:8081/` 可看到 QuizForge 初始化页面。直接访问 `/spa-check` 可检查 SPA 回退。
+Windows PowerShell 中可使用 `curl.exe`。后端根路径预期返回 HTTP 404。浏览器打开 `http://127.0.0.1:8081/` 后，访客应进入登录页。NGINX 将 `/api/v1/` 转发给后端。Compose 使用回环 HTTP 和本地开发 Cookie 配置。
 
-两个端口默认只绑定 `127.0.0.1`。若提示端口已占用，从 `.env.example` 复制一份 `.env`（已有时直接编辑），将冲突端口改为未占用的端口，例如后端 `18080` 或前端 `18081`，再执行 `docker compose config` 和 `docker compose up -d`。检查时使用修改后的端口。
+两个应用端口默认只绑定 `127.0.0.1`。若提示端口已占用，在 `.env` 中设置可用的应用端口，再执行 `docker compose config --quiet` 和 `docker compose up -d`。
 
-使用 `docker compose down` 停止并清理当前 Compose 项目的容器和网络。需要同时移除该项目构建的镜像时，使用 `docker compose down --rmi local`。
+使用 `docker compose down` 停止并清理当前 Compose 项目的容器和网络，账号数据保存在 MySQL 数据卷中。专用验收项目可在取证结束后使用 `docker compose down --volumes` 销毁测试库。
 
 Dockerfile 中的 digest 指向多架构镜像索引，由 Docker 选择对应的 Linux 镜像。四个镜像索引均包含 `linux/amd64` 和 `linux/arm64`。本地整体验收使用 `linux/amd64`，`linux/arm64` 的构建和运行已在原生托管 Runner 上另行验证。前端运行镜像采用 NGINX 官方维护的 unprivileged 稳定版，在高位端口以非 root 身份提供 `dist/` 静态文件和 SPA 回退。[ARM64 容器复验日志](https://github.com/lear111/QuizForge/actions/runs/47245986698/job/144749278973)
 
@@ -62,7 +64,7 @@ Dockerfile 中的 digest 指向多架构镜像索引，由 Docker 选择对应�
 
 在当前终端将 `JAVA_HOME` 指向 Eclipse Temurin 21 LTS JDK 目录，并将该 JDK 的 `bin` 目录放在 `PATH` 前面。首次构建需要访问 Maven Central，Wrapper 会下载并校验锁定的 Maven 3.9.16。
 
-在仓库根目录进入 `backend/`，检查版本并构建。`clean verify` 会运行测试并生成可执行 JAR。
+在仓库根目录进入 `backend/`，检查版本并构建。`clean verify` 执行架构检查并生成可执行 JAR。连接 Docker 后，增加 `-Pmysql-integration` 运行由 Testcontainers 管理的 MySQL 集成测试。
 
 Windows PowerShell
 
@@ -90,7 +92,7 @@ cd backend
 java -jar target/quizforge-backend-0.1.0.jar
 ```
 
-默认 HTTP 端口为 8080。当前尚无业务路由，访问 `http://localhost:8080/` 会返回 HTTP 404。按 `Ctrl+C` 停止应用。
+默认 HTTP 端口为 8080，后端根路径返回 HTTP 404。启动前通过环境变量设置 `QUIZFORGE_DB_URL`、`QUIZFORGE_DB_USER` 和 `QUIZFORGE_DB_PASSWORD`，连接专用的 MySQL 8.4 库。Flyway 在启动时应用未执行的迁移。本机仅使用回环 HTTP 时，可设置 `QUIZFORGE_SESSION_COOKIE_SECURE=false`，其余环境默认使用 Secure Cookie。按 `Ctrl+C` 停止应用。
 
 ### 前端
 
@@ -118,3 +120,5 @@ pnpm run build
 ```
 
 构建后在 `frontend/` 执行 `pnpm run preview`，打开终端显示的本地地址预览 `dist/`。按 `Ctrl+C` 停止预览服务器。
+
+Vite 的开发和预览模式默认将 `/api/v1/` 转发到 `http://127.0.0.1:8080`，可通过 `QUIZFORGE_API_TARGET` 改用候选后端。端到端测试使用独立测试数据库，先运行 `pnpm exec playwright install chromium --only-shell`，然后设置 `QUIZFORGE_E2E_URL` 为候选前端地址并执行 `pnpm run e2e`。
