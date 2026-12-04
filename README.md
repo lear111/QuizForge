@@ -24,9 +24,11 @@ QuizForge 是一个面向学习者、备考用户和题库创作者的在线学�
 
 ## 项目状态
 
-当前处于项目初始化阶段（Sprint 0）。[backend/](backend/) 已具备可独立构建、测试和启动的 Spring Boot 基线。[frontend/](frontend/) 已具备可独立开发、测试、构建和预览的 Vue SPA 基线。业务功能将在后续任务中建设。
+Sprint 0 工程初始化已完成。后端已具备可独立构建、测试和启动的 Spring Boot 基线，前端已具备可独立开发、测试、构建和预览的 Vue SPA 基线。业务功能将在后续任务中建设。[后端源码](backend/) · [前端源码](frontend/)
 
-Docker 本地开发配置、架构测试和 GitHub Actions 已纳入工程基线。整体验收进度及各平台验证结果见 [Issue #23](https://github.com/lear111/QuizForge/issues/23)。
+Docker 本地开发配置、架构测试和 GitHub Actions 已纳入工程基线。Sprint 0 整体验收已覆盖 Windows x64 原生开发与运行、Linux x64 原生 CI 构建与测试，以及 `linux/amd64` 容器构建与运行。[整体验收 Issue #23](https://github.com/lear111/QuizForge/issues/23)
+
+后续一次性云端复验中，macOS Intel 和 macOS ARM64 通过原生构建、测试、JAR 启停和 Chrome Headless 页面渲染，Linux ARM64 通过原生容器构建和 Compose 冒烟验证。结果仅覆盖所记录的源码和托管环境。物理 Mac、交互式桌面及 Linux ARM64 浏览器未验证。[复验 Issue #25](https://github.com/lear111/QuizForge/issues/25) · [最终 Actions 运行](https://github.com/lear111/QuizForge/actions/runs/47245986698) · [平台验证范围](.github/README.md#平台兼容性验证记录)
 
 ## 参与开发
 
@@ -54,7 +56,7 @@ Windows PowerShell 中可使用 `curl.exe`。后端根路径当前预期返回 H
 
 使用 `docker compose down` 停止并清理当前 Compose 项目的容器和网络。需要同时移除该项目构建的镜像时，使用 `docker compose down --rmi local`。
 
-Dockerfile 中的 digest 指向多架构镜像索引，由 Docker 选择对应的 Linux 镜像。四个镜像索引均包含 `linux/amd64` 和 `linux/arm64`，本地运行验收使用 `linux/amd64`。前端运行镜像采用 NGINX 官方维护的 unprivileged 稳定版，在高位端口以非 root 身份提供 `dist/` 静态文件和 SPA 回退。
+Dockerfile 中的 digest 指向多架构镜像索引，由 Docker 选择对应的 Linux 镜像。四个镜像索引均包含 `linux/amd64` 和 `linux/arm64`。本地整体验收使用 `linux/amd64`，`linux/arm64` 的构建和运行已在原生托管 Runner 上另行验证。前端运行镜像采用 NGINX 官方维护的 unprivileged 稳定版，在高位端口以非 root 身份提供 `dist/` 静态文件和 SPA 回退。[ARM64 容器复验日志](https://github.com/lear111/QuizForge/actions/runs/47245986698/job/144749278973)
 
 ### 后端
 
