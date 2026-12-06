@@ -100,9 +100,18 @@ class RegistrationIT extends MySqlIntegrationTest {
     }
 
     private void assertInvalidInputs(HttpClient client, String token) throws IOException, InterruptedException {
-        var invalid = post(client, token, JSON, HttpRequest.BodyPublishers.ofString("{\"username\":\"a\"}"));
+        var invalid = post(client, token, JSON,
+                HttpRequest.BodyPublishers.ofString("{\"username\":\"a\",\"password\":null}"));
         assertError(invalid, 400, "VALIDATION_FAILED");
         assertThat(json.readTree(invalid.body()).at("/fields/username").stringValue()).isEqualTo("LENGTH");
+        assertThat(json.readTree(invalid.body()).at("/fields/password").stringValue()).isEqualTo("REQUIRED");
+        var unknownField = post(client, token, JSON, HttpRequest.BodyPublishers.ofString("{\"email\":\"extra\"}"));
+        assertError(unknownField, 400, "VALIDATION_FAILED");
+        assertThat(json.readTree(unknownField.body()).has("fields")).isFalse();
+        var duplicateKey = post(client, token, JSON,
+                HttpRequest.BodyPublishers.ofString("{\"username\":\"alice\",\"username\":\"bob\"}"));
+        assertError(duplicateKey, 400, "VALIDATION_FAILED");
+        assertThat(json.readTree(duplicateKey.body()).has("fields")).isFalse();
         assertError(post(client, token, JSON, HttpRequest.BodyPublishers.ofString("{\"username\":123}")),
                 400, "VALIDATION_FAILED");
         assertError(post(client, token, JSON, HttpRequest.BodyPublishers.ofString("{} {}")),

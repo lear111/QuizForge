@@ -40,6 +40,7 @@ class AuthSessions {
             session.invalidate();
             return null;
         }
+        // 认证有效期从登录时刻算起。即使访问刷新了框架的空闲计时，原到期时刻也保持原值。
         if (!now().isBefore(identity.expiresAt())) {
             session.invalidate();
             request.setAttribute(EXPIRED_ATTRIBUTE, true);
@@ -52,9 +53,10 @@ class AuthSessions {
         Instant authenticatedAt = now();
         SessionIdentity identity = new SessionIdentity(user.userId(), user.username(), authenticatedAt);
         HttpSession session = request.getSession(true);
+        // 登录成功后更换访客会话 ID，并清除访客的 CSRF 令牌。
         request.changeSessionId();
         csrfTokens.saveToken(null, request, response);
-        // Store the identity in a stable, versioned format across application upgrades.
+        // 用固定的 v1 格式保存身份，保证程序更新后仍能读出已有会话。
         session.setAttribute(IDENTITY_ATTRIBUTE, identity.encode());
         session.setAttribute(FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME,
                 Long.toString(user.userId()));
@@ -63,6 +65,7 @@ class AuthSessions {
     }
 
     void end(HttpServletRequest request) {
+        // 只删除当前请求携带的会话。其他浏览器或设备的独立会话仍然有效。
         HttpSession session = request.getSession(false);
         if (session != null) {
             session.invalidate();
@@ -88,6 +91,7 @@ class AuthSessions {
         }
 
         String encode() {
+            // 按顺序保存用户 ID、用户名和登录时间的毫秒值，和下方 decode 对应。
             return userId + ":" + username + ":" + authenticatedAt.toEpochMilli();
         }
 

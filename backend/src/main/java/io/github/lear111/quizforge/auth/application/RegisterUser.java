@@ -2,6 +2,7 @@ package io.github.lear111.quizforge.auth.application;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,21 +40,24 @@ public class RegisterUser {
             return new InvalidFields(validation.errors());
         }
 
-        var limit = rateLimiter.checkRegistration(source);
+        // 检查剩余次数后再计算密码哈希，避免为已经限流的请求做昂贵计算。
+        Optional<RateLimit> limit = rateLimiter.checkRegistration(source);
         if (limit.isPresent()) {
             return limit.get();
         }
 
+        String acceptedUsername = validation.username();
         String passwordHash = passwordEncoder.encode(password);
         Instant createdAt = Instant.now();
         try {
             transactions.executeWithoutResult(status ->
-                    users.create(validation.username(), passwordHash, createdAt));
+                    users.create(acceptedUsername, passwordHash, createdAt));
         } catch (UsernameTakenException exception) {
+            // 并发请求可能同时使用一个用户名，数据库的唯一约束只允许一条记录写入。
             throw new UsernameTaken(exception);
         }
 
-        return new Registered(validation.username());
+        return new Registered(acceptedUsername);
     }
 
     public sealed interface Result permits Registered, InvalidFields, RateLimit {

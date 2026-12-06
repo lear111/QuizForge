@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 
 public final class RegistrationValidator {
 
+    // 只匹配用户名首尾的 Unicode 空白，用户名内部的空白会在格式检查时被拒绝。
     private static final Pattern OUTER_WHITESPACE =
             Pattern.compile("\\A\\p{IsWhite_Space}+|\\p{IsWhite_Space}+\\z");
     private static final Pattern USERNAME_CHARACTERS = Pattern.compile("[A-Za-z0-9_]+");
@@ -38,12 +39,14 @@ public final class RegistrationValidator {
             errors.put("username", "LENGTH");
         }
 
+        // 密码按原样校验。代理项单独出现时表示输入包含不完整的 Unicode 字符。
         if (password == null || password.isEmpty()) {
             errors.put("password", "REQUIRED");
         } else if (password.codePoints().anyMatch(cp ->
                 cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE)) {
             errors.put("password", "INVALID_CHARACTER");
         } else {
+            // 一个 emoji 可能占 Java 字符串的两个位置，所以用码点数判断密码长度。
             int length = password.codePointCount(0, password.length());
             if (length < 15 || length > 128) {
                 errors.put("password", "LENGTH");

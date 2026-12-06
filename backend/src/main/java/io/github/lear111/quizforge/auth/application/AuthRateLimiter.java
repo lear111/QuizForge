@@ -42,6 +42,7 @@ class AuthRateLimiter {
         long now = System.nanoTime();
         long sourceWait = loginBySource.retryAfterNanos(source, now);
         long usernameWait = loginByUsername.retryAfterNanos(username, now);
+        // 两个配额都允许时才记下一次尝试。检查和计数在同一个 synchronized 方法内完成。
         if (sourceWait == 0 && usernameWait == 0) {
             loginBySource.record(source, now);
             loginByUsername.record(username, now);
@@ -55,6 +56,7 @@ class AuthRateLimiter {
         } else {
             type = RateLimit.Type.LOGIN_SOURCE_AND_USERNAME;
         }
+        // 按较长的等待时间返回 Retry-After，保证两个配额都有时间恢复。
         return Optional.of(new RateLimit(secondsRoundedUp(Math.max(sourceWait, usernameWait)), type));
     }
 
@@ -90,6 +92,7 @@ class AuthRateLimiter {
 
         private void record(String key, long now) {
             Window window = windows.get(key);
+            // 第一笔尝试开启一个固定窗口。此后的尝试只增加次数，到期时刻保持原值。
             if (window == null || window.expiredAt(now)) {
                 windows.put(key, new Window(now + windowNanos, 1));
             } else {

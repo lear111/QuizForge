@@ -59,6 +59,7 @@ class AuthWebSecurity {
             AuthSessions sessions, CsrfTokenRepository csrfTokens) throws Exception {
         return http
                 .securityMatcher("/api/**")
+                // 访客可以查询会话、注册和登录。下面的 CSRF 检查仍然保护写请求。
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
@@ -103,6 +104,7 @@ class AuthWebSecurity {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
+            // 每次请求都从会话恢复身份。控制器通过 SecurityContextHolder 读取这个身份。
             AuthSessions.SessionIdentity identity = sessions.read(request);
             if (identity != null) {
                 SecurityContextHolder.getContext().setAuthentication(
